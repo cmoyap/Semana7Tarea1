@@ -8,6 +8,7 @@ import { DetalleFactura } from '../../interfaces/detalle-factura';
 import { Pago } from '../../interfaces/pago';
 import { Columna } from '../../reportes/factura-pdf/tipos';
 import { ANCHO, AZUL, GRIS, MARGEN } from '../../reportes/factura-pdf/constantes';
+import { formatearDinero, formatearFecha } from '../../reportes/factura-pdf/formato';
 
 @Component({
   imports: [CommonModule],
@@ -141,7 +142,7 @@ export class Facturas implements OnInit{
     const datos: [string, string][] = [
       ['RUC:', f.ruc],
       ['No.:', f.numero_factura],
-      ['Emisión:', this.fecha(f.fecha_emision)],
+      ['Emisión:', formatearFecha(f.fecha_emision)],
       ['Ambiente:', empresa?.ambiente === '2' ? 'PRODUCCIÓN' : 'PRUEBAS'],
       ['Tipo emisión:', 'NORMAL'],
       ['Estado:', f.estado]
@@ -200,9 +201,9 @@ export class Facturas implements OnInit{
         'P' + String(d.id_producto).padStart(3, '0'),
         d.descripcion,
         String(Number(d.cantidad)),
-        this.dinero(d.precio_unitario),
-        this.dinero(d.descuento),
-        this.dinero(d.subtotal)
+        formatearDinero(d.precio_unitario),
+        formatearDinero(d.descuento),
+        formatearDinero(d.subtotal)
       ])
     );
 
@@ -210,12 +211,12 @@ export class Facturas implements OnInit{
     const pct = Number(f.detalles.find(d => Number(d.porcentaje_iva) > 0)?.porcentaje_iva ?? 0);
 
     const totales: [string, string][] = [
-      [`Subtotal IVA ${pct}%`, this.dinero(f.subtotal_gravado)],
-      ['Subtotal IVA 0%', this.dinero(f.subtotal_0)],
-      ['Subtotal sin impuestos', this.dinero(f.subtotal)],
-      ['Descuento', this.dinero(f.descuento)],
-      [`IVA ${pct}%`, this.dinero(f.iva)],
-      ['Propina', this.dinero(f.propina)]
+      [`Subtotal IVA ${pct}%`, formatearDinero(f.subtotal_gravado)],
+      ['Subtotal IVA 0%', formatearDinero(f.subtotal_0)],
+      ['Subtotal sin impuestos', formatearDinero(f.subtotal)],
+      ['Descuento', formatearDinero(f.descuento)],
+      [`IVA ${pct}%`, formatearDinero(f.iva)],
+      ['Propina', formatearDinero(f.propina)]
     ];
 
     const xt = MARGEN + ANCHO - 85;
@@ -236,7 +237,7 @@ export class Facturas implements OnInit{
     doc.setFontSize(11);
     doc.setTextColor(255, 255, 255);
     doc.text('VALOR TOTAL', xt + 2, y + 5.5);
-    doc.text(this.dinero(f.total), xt + 83, y + 5.5, { align: 'right' });
+    doc.text(formatearDinero(f.total), xt + 83, y + 5.5, { align: 'right' });
     y += 20;
 
     // ---------- 5. Forma de pago ----------
@@ -250,7 +251,7 @@ export class Facturas implements OnInit{
       ],
       f.pagos.map((p: Pago) => [
         p.forma_pago,
-        this.dinero(p.valor),
+        formatearDinero(p.valor),
         p.plazo + ' ' + p.unidad_tiempo
       ])
     );
@@ -264,15 +265,5 @@ export class Facturas implements OnInit{
     // ---------- 7. Descargar ----------
     doc.save('Factura-' + f.numero_factura + '.pdf');
   }
-
-  dinero(valor:string | number | null | undefined):string{
-    return '$' + Number(valor ?? 0).toFixed(2)
-  }
-
-  fecha(valor:string):string{
-    const [a,m,d] = valor.substring(0,10).split('-')
-    return `${d}/${m}/${a}`
-  }
-
 
 }
