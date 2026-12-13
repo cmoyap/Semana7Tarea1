@@ -1,0 +1,16 @@
+# Dependencias instaladas
+node_modules/
+
+# Compilados y caché de Angular
+dist/
+.angular/
+
+# Variables de entorno y credenciales
+.env
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+
+# Registros de errores
+*.log
