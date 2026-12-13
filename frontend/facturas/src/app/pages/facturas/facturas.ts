@@ -6,9 +6,11 @@ import { Empresa } from '../../interfaces/empresa';
 import { FacturaCompleta } from '../../interfaces/factura-completa';
 import { DetalleFactura } from '../../interfaces/detalle-factura';
 import { Pago } from '../../interfaces/pago';
-import { Columna } from '../../reportes/factura-pdf/tipos';
-import { ANCHO, AZUL, GRIS, MARGEN } from '../../reportes/factura-pdf/constantes';
+import { ANCHO, AZUL, MARGEN } from '../../reportes/factura-pdf/constantes';
 import { formatearDinero, formatearFecha } from '../../reportes/factura-pdf/formato';
+import { dibujarTabla } from '../../reportes/factura-pdf/dibujo/tabla';
+import { dibujarSubtitulo } from '../../reportes/factura-pdf/dibujo/subtitulo';
+import { dibujarCelda } from '../../reportes/factura-pdf/dibujo/celda';
 
 @Component({
   imports: [CommonModule],
@@ -73,47 +75,6 @@ export class Facturas implements OnInit{
     doc.setDrawColor(204, 204, 204);
     doc.setLineWidth(0.2);
 
-    // ---------- Tabla reutilizable ----------
-    const tabla = (columnas: Columna[], filas: string[][]): void => {
-      doc.setFillColor(...AZUL);
-      doc.rect(MARGEN, y, ANCHO, 8, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(255, 255, 255);
-
-      let x = MARGEN;
-      for (const c of columnas) {
-        doc.text(c.titulo, x + c.ancho / 2, y + 5.3, { align: 'center' });
-        x += c.ancho;
-      }
-      y += 8;
-
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(34, 34, 34);
-
-      for (const fila of filas) {
-        x = MARGEN;
-        fila.forEach((celda, i) => {
-          const c = columnas[i];
-          const alinear = c.alinear ?? 'center';
-          const tx = alinear === 'left' ? x + 2 : alinear === 'right' ? x + c.ancho - 2 : x + c.ancho / 2;
-          doc.text(celda, tx, y + 5, { align: alinear });
-          doc.rect(x, y, c.ancho, 7.5);
-          x += c.ancho;
-        });
-        y += 7.5;
-      }
-      y += 6;
-    };
-
-    const subtitulo = (texto: string): void => {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.setTextColor(...AZUL);
-      doc.text(texto, MARGEN, y);
-      y += 4;
-    };
-
     // ---------- 1. Encabezado ----------
     doc.rect(MARGEN, y, 90, 50);
     doc.rect(MARGEN + 90, y, 90, 50);
@@ -162,33 +123,23 @@ export class Facturas implements OnInit{
     y += 58;
 
     // ---------- 2. Cliente ----------
-    subtitulo('Datos del cliente');
+    y = dibujarSubtitulo(doc, y, 'Datos del cliente');
 
-    const celda = (etq: string, valor: string, x: number, w: number): void => {
-      doc.setFillColor(...GRIS);
-      doc.rect(x, y, 28, 8, 'FD');
-      doc.rect(x + 28, y, w - 28, 8);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(34, 34, 34);
-      doc.text(etq, x + 2, y + 5.3);
-      doc.setFont('helvetica', 'normal');
-      doc.text(valor ?? '', x + 30, y + 5.3);
-    };
-
-    celda('Cliente:', f.cliente, MARGEN, 90);
-    celda('Identificación:', f.identificacion, MARGEN + 90, 90);
+    dibujarCelda(doc, y, 'Cliente:', f.cliente, MARGEN, 90);
+    dibujarCelda(doc, y, 'Identificación:', f.identificacion, MARGEN + 90, 90);
     y += 8;
-    celda('Dirección:', f.direccion_cliente, MARGEN, 90);
-    celda('Teléfono:', f.telefono_cliente, MARGEN + 90, 90);
+    dibujarCelda(doc, y, 'Dirección:', f.direccion_cliente, MARGEN, 90);
+    dibujarCelda(doc, y, 'Teléfono:', f.telefono_cliente, MARGEN + 90, 90);
     y += 8;
-    celda('Correo:', f.correo_cliente, MARGEN, 180);
+    dibujarCelda(doc, y, 'Correo:', f.correo_cliente, MARGEN, 180);
     y += 14;
 
     // ---------- 3. Detalle ----------
-    subtitulo('Detalle de factura');
+    y = dibujarSubtitulo(doc, y, 'Detalle de factura');
 
-    tabla(
+    y = dibujarTabla(
+      doc,
+      y,
       [
         { titulo: 'Código', ancho: 18 },
         { titulo: 'Descripción', ancho: 62, alinear: 'left' },
@@ -241,9 +192,11 @@ export class Facturas implements OnInit{
     y += 20;
 
     // ---------- 5. Forma de pago ----------
-    subtitulo('Forma de pago');
+    y = dibujarSubtitulo(doc, y, 'Forma de pago');
 
-    tabla(
+    y = dibujarTabla(
+      doc,
+      y,
       [
         { titulo: 'Forma de pago', ancho: 100, alinear: 'left' },
         { titulo: 'Valor', ancho: 40, alinear: 'right' },
