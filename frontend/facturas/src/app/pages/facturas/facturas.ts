@@ -6,14 +6,9 @@ import { Empresa } from '../../interfaces/empresa';
 import { FacturaCompleta } from '../../interfaces/factura-completa';
 import { DetalleFactura } from '../../interfaces/detalle-factura';
 import { Pago } from '../../interfaces/pago';
+import { Columna } from '../../reportes/factura-pdf/tipos';
+import { ANCHO, AZUL, GRIS, MARGEN } from '../../reportes/factura-pdf/constantes';
 
-interface Columna {
-  titulo: string;
-  ancho: number;
-  alinear?: 'left' | 'center' | 'right';
-}
-
-type Color = [number, number, number];
 @Component({
   imports: [CommonModule],
   selector: 'app-facturas',
@@ -72,10 +67,6 @@ export class Facturas implements OnInit{
 
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
 
-    const azul: Color = [30, 41, 59];
-    const gris: Color = [241, 245, 249];
-    const margen = 15;
-    const ancho = 180;
     let y = 15;
 
     doc.setDrawColor(204, 204, 204);
@@ -83,13 +74,13 @@ export class Facturas implements OnInit{
 
     // ---------- Tabla reutilizable ----------
     const tabla = (columnas: Columna[], filas: string[][]): void => {
-      doc.setFillColor(...azul);
-      doc.rect(margen, y, ancho, 8, 'F');
+      doc.setFillColor(...AZUL);
+      doc.rect(MARGEN, y, ANCHO, 8, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9);
       doc.setTextColor(255, 255, 255);
 
-      let x = margen;
+      let x = MARGEN;
       for (const c of columnas) {
         doc.text(c.titulo, x + c.ancho / 2, y + 5.3, { align: 'center' });
         x += c.ancho;
@@ -100,7 +91,7 @@ export class Facturas implements OnInit{
       doc.setTextColor(34, 34, 34);
 
       for (const fila of filas) {
-        x = margen;
+        x = MARGEN;
         fila.forEach((celda, i) => {
           const c = columnas[i];
           const alinear = c.alinear ?? 'center';
@@ -117,35 +108,35 @@ export class Facturas implements OnInit{
     const subtitulo = (texto: string): void => {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
-      doc.setTextColor(...azul);
-      doc.text(texto, margen, y);
+      doc.setTextColor(...AZUL);
+      doc.text(texto, MARGEN, y);
       y += 4;
     };
 
     // ---------- 1. Encabezado ----------
-    doc.rect(margen, y, 90, 50);
-    doc.rect(margen + 90, y, 90, 50);
+    doc.rect(MARGEN, y, 90, 50);
+    doc.rect(MARGEN + 90, y, 90, 50);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(18);
-    doc.setTextColor(...azul);
-    doc.text(f.nombre_comercial, margen + 5, y + 9);
+    doc.setTextColor(...AZUL);
+    doc.text(f.nombre_comercial, MARGEN + 5, y + 9);
 
     doc.setFontSize(10);
     doc.setTextColor(34, 34, 34);
-    doc.text(f.empresa, margen + 5, y + 16);
+    doc.text(f.empresa, MARGEN + 5, y + 16);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
-    doc.text('Dirección: ' + f.direccion_matriz, margen + 5, y + 22);
-    doc.text('Teléfono: ' + (empresa?.telefono ?? ''), margen + 5, y + 27);
-    doc.text('Correo: ' + (empresa?.correo ?? ''), margen + 5, y + 32);
-    doc.text('Obligado a llevar contabilidad: ' + (empresa?.obligado_contabilidad ?? 'NO'), margen + 5, y + 37);
+    doc.text('Dirección: ' + f.direccion_matriz, MARGEN + 5, y + 22);
+    doc.text('Teléfono: ' + (empresa?.telefono ?? ''), MARGEN + 5, y + 27);
+    doc.text('Correo: ' + (empresa?.correo ?? ''), MARGEN + 5, y + 32);
+    doc.text('Obligado a llevar contabilidad: ' + (empresa?.obligado_contabilidad ?? 'NO'), MARGEN + 5, y + 37);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(16);
-    doc.setTextColor(...azul);
-    doc.text('FACTURA', margen + 95, y + 9);
+    doc.setTextColor(...AZUL);
+    doc.text('FACTURA', MARGEN + 95, y + 9);
 
     const datos: [string, string][] = [
       ['RUC:', f.ruc],
@@ -161,9 +152,9 @@ export class Facturas implements OnInit{
     doc.setTextColor(34, 34, 34);
     for (const [etq, valor] of datos) {
       doc.setFont('helvetica', 'bold');
-      doc.text(etq, margen + 95, yd);
+      doc.text(etq, MARGEN + 95, yd);
       doc.setFont('helvetica', 'normal');
-      doc.text(valor, margen + 125, yd);
+      doc.text(valor, MARGEN + 125, yd);
       yd += 5;
     }
 
@@ -173,7 +164,7 @@ export class Facturas implements OnInit{
     subtitulo('Datos del cliente');
 
     const celda = (etq: string, valor: string, x: number, w: number): void => {
-      doc.setFillColor(...gris);
+      doc.setFillColor(...GRIS);
       doc.rect(x, y, 28, 8, 'FD');
       doc.rect(x + 28, y, w - 28, 8);
       doc.setFont('helvetica', 'bold');
@@ -184,13 +175,13 @@ export class Facturas implements OnInit{
       doc.text(valor ?? '', x + 30, y + 5.3);
     };
 
-    celda('Cliente:', f.cliente, margen, 90);
-    celda('Identificación:', f.identificacion, margen + 90, 90);
+    celda('Cliente:', f.cliente, MARGEN, 90);
+    celda('Identificación:', f.identificacion, MARGEN + 90, 90);
     y += 8;
-    celda('Dirección:', f.direccion_cliente, margen, 90);
-    celda('Teléfono:', f.telefono_cliente, margen + 90, 90);
+    celda('Dirección:', f.direccion_cliente, MARGEN, 90);
+    celda('Teléfono:', f.telefono_cliente, MARGEN + 90, 90);
     y += 8;
-    celda('Correo:', f.correo_cliente, margen, 180);
+    celda('Correo:', f.correo_cliente, MARGEN, 180);
     y += 14;
 
     // ---------- 3. Detalle ----------
@@ -227,7 +218,7 @@ export class Facturas implements OnInit{
       ['Propina', this.dinero(f.propina)]
     ];
 
-    const xt = margen + ancho - 85;
+    const xt = MARGEN + ANCHO - 85;
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(34, 34, 34);
@@ -239,7 +230,7 @@ export class Facturas implements OnInit{
       y += 7;
     }
 
-    doc.setFillColor(...azul);
+    doc.setFillColor(...AZUL);
     doc.rect(xt, y, 85, 8, 'F');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);
