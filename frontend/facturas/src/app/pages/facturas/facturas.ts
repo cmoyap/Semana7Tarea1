@@ -4,13 +4,12 @@ import { Facturas as serviciofac} from '../../services/facturas'
 import jsPDF from 'jspdf';
 import { Empresa } from '../../interfaces/empresa';
 import { FacturaCompleta } from '../../interfaces/factura-completa';
-import { DetalleFactura } from '../../interfaces/detalle-factura';
-import { Pago } from '../../interfaces/pago';
-import { ANCHO, AZUL, MARGEN } from '../../reportes/factura-pdf/constantes';
-import { formatearDinero, formatearFecha } from '../../reportes/factura-pdf/formato';
-import { dibujarTabla } from '../../reportes/factura-pdf/dibujo/tabla';
-import { dibujarSubtitulo } from '../../reportes/factura-pdf/dibujo/subtitulo';
-import { dibujarCelda } from '../../reportes/factura-pdf/dibujo/celda';
+import { dibujarEncabezado } from '../../reportes/factura-pdf/secciones/encabezado';
+import { dibujarCliente } from '../../reportes/factura-pdf/secciones/cliente';
+import { dibujarDetalle } from '../../reportes/factura-pdf/secciones/detalle';
+import { dibujarTotales } from '../../reportes/factura-pdf/secciones/totales';
+import { dibujarPagos } from '../../reportes/factura-pdf/secciones/pagos';
+import { dibujarPie } from '../../reportes/factura-pdf/secciones/pie';
 
 @Component({
   imports: [CommonModule],
@@ -70,150 +69,28 @@ export class Facturas implements OnInit{
 
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
 
-    let y = 15;
+    let posicionY = 15;
 
     doc.setDrawColor(204, 204, 204);
     doc.setLineWidth(0.2);
 
     // ---------- 1. Encabezado ----------
-    doc.rect(MARGEN, y, 90, 50);
-    doc.rect(MARGEN + 90, y, 90, 50);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(18);
-    doc.setTextColor(...AZUL);
-    doc.text(f.nombre_comercial, MARGEN + 5, y + 9);
-
-    doc.setFontSize(10);
-    doc.setTextColor(34, 34, 34);
-    doc.text(f.empresa, MARGEN + 5, y + 16);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.text('Dirección: ' + f.direccion_matriz, MARGEN + 5, y + 22);
-    doc.text('Teléfono: ' + (empresa?.telefono ?? ''), MARGEN + 5, y + 27);
-    doc.text('Correo: ' + (empresa?.correo ?? ''), MARGEN + 5, y + 32);
-    doc.text('Obligado a llevar contabilidad: ' + (empresa?.obligado_contabilidad ?? 'NO'), MARGEN + 5, y + 37);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(16);
-    doc.setTextColor(...AZUL);
-    doc.text('FACTURA', MARGEN + 95, y + 9);
-
-    const datos: [string, string][] = [
-      ['RUC:', f.ruc],
-      ['No.:', f.numero_factura],
-      ['Emisión:', formatearFecha(f.fecha_emision)],
-      ['Ambiente:', empresa?.ambiente === '2' ? 'PRODUCCIÓN' : 'PRUEBAS'],
-      ['Tipo emisión:', 'NORMAL'],
-      ['Estado:', f.estado]
-    ];
-
-    let yd = y + 16;
-    doc.setFontSize(9);
-    doc.setTextColor(34, 34, 34);
-    for (const [etq, valor] of datos) {
-      doc.setFont('helvetica', 'bold');
-      doc.text(etq, MARGEN + 95, yd);
-      doc.setFont('helvetica', 'normal');
-      doc.text(valor, MARGEN + 125, yd);
-      yd += 5;
-    }
-
-    y += 58;
+    posicionY = dibujarEncabezado(doc, posicionY, f, empresa);
 
     // ---------- 2. Cliente ----------
-    y = dibujarSubtitulo(doc, y, 'Datos del cliente');
-
-    dibujarCelda(doc, y, 'Cliente:', f.cliente, MARGEN, 90);
-    dibujarCelda(doc, y, 'Identificación:', f.identificacion, MARGEN + 90, 90);
-    y += 8;
-    dibujarCelda(doc, y, 'Dirección:', f.direccion_cliente, MARGEN, 90);
-    dibujarCelda(doc, y, 'Teléfono:', f.telefono_cliente, MARGEN + 90, 90);
-    y += 8;
-    dibujarCelda(doc, y, 'Correo:', f.correo_cliente, MARGEN, 180);
-    y += 14;
+    posicionY = dibujarCliente(doc, posicionY, f);
 
     // ---------- 3. Detalle ----------
-    y = dibujarSubtitulo(doc, y, 'Detalle de factura');
-
-    y = dibujarTabla(
-      doc,
-      y,
-      [
-        { titulo: 'Código', ancho: 18 },
-        { titulo: 'Descripción', ancho: 62, alinear: 'left' },
-        { titulo: 'Cant.', ancho: 16 },
-        { titulo: 'P. unitario', ancho: 26, alinear: 'right' },
-        { titulo: 'Descuento', ancho: 26, alinear: 'right' },
-        { titulo: 'Subtotal', ancho: 32, alinear: 'right' }
-      ],
-      f.detalles.map((d:DetalleFactura) => [
-        'P' + String(d.id_producto).padStart(3, '0'),
-        d.descripcion,
-        String(Number(d.cantidad)),
-        formatearDinero(d.precio_unitario),
-        formatearDinero(d.descuento),
-        formatearDinero(d.subtotal)
-      ])
-    );
+    posicionY = dibujarDetalle(doc, posicionY, f.detalles);
 
     // ---------- 4. Totales ----------
-    const pct = Number(f.detalles.find(d => Number(d.porcentaje_iva) > 0)?.porcentaje_iva ?? 0);
-
-    const totales: [string, string][] = [
-      [`Subtotal IVA ${pct}%`, formatearDinero(f.subtotal_gravado)],
-      ['Subtotal IVA 0%', formatearDinero(f.subtotal_0)],
-      ['Subtotal sin impuestos', formatearDinero(f.subtotal)],
-      ['Descuento', formatearDinero(f.descuento)],
-      [`IVA ${pct}%`, formatearDinero(f.iva)],
-      ['Propina', formatearDinero(f.propina)]
-    ];
-
-    const xt = MARGEN + ANCHO - 85;
-    doc.setFontSize(9);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(34, 34, 34);
-
-    for (const [etq, valor] of totales) {
-      doc.rect(xt, y, 85, 7);
-      doc.text(etq, xt + 2, y + 4.8);
-      doc.text(valor, xt + 83, y + 4.8, { align: 'right' });
-      y += 7;
-    }
-
-    doc.setFillColor(...AZUL);
-    doc.rect(xt, y, 85, 8, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.setTextColor(255, 255, 255);
-    doc.text('VALOR TOTAL', xt + 2, y + 5.5);
-    doc.text(formatearDinero(f.total), xt + 83, y + 5.5, { align: 'right' });
-    y += 20;
+    posicionY = dibujarTotales(doc, posicionY, f);
 
     // ---------- 5. Forma de pago ----------
-    y = dibujarSubtitulo(doc, y, 'Forma de pago');
-
-    y = dibujarTabla(
-      doc,
-      y,
-      [
-        { titulo: 'Forma de pago', ancho: 100, alinear: 'left' },
-        { titulo: 'Valor', ancho: 40, alinear: 'right' },
-        { titulo: 'Plazo', ancho: 40 }
-      ],
-      f.pagos.map((p: Pago) => [
-        p.forma_pago,
-        formatearDinero(p.valor),
-        p.plazo + ' ' + p.unidad_tiempo
-      ])
-    );
+    posicionY = dibujarPagos(doc, posicionY, f.pagos);
 
     // ---------- 6. Pie ----------
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text('Gracias por su compra. Documento de prueba sin validez tributaria.', 105, 285, { align: 'center' });
+    dibujarPie(doc);
 
     // ---------- 7. Descargar ----------
     doc.save('Factura-' + f.numero_factura + '.pdf');
