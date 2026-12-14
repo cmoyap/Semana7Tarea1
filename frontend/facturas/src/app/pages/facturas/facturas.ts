@@ -1,15 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Facturas as serviciofac} from '../../services/facturas'
-import jsPDF from 'jspdf';
 import { Empresa } from '../../interfaces/empresa';
-import { FacturaCompleta } from '../../interfaces/factura-completa';
-import { dibujarEncabezado } from '../../reportes/factura-pdf/secciones/encabezado';
-import { dibujarCliente } from '../../reportes/factura-pdf/secciones/cliente';
-import { dibujarDetalle } from '../../reportes/factura-pdf/secciones/detalle';
-import { dibujarTotales } from '../../reportes/factura-pdf/secciones/totales';
-import { dibujarPagos } from '../../reportes/factura-pdf/secciones/pagos';
-import { dibujarPie } from '../../reportes/factura-pdf/secciones/pie';
+import { generarReporteFactura } from '../../reportes/factura-pdf/factura-pdf';
 
 @Component({
   imports: [CommonModule],
@@ -59,41 +52,10 @@ export class Facturas implements OnInit{
       {
         next: factura => {
             const empresa = this.empresas.find(e=> e.id_empresa == factura.id_empresa)
-            this.generarPDF(factura, empresa)
+            generarReporteFactura(factura, empresa)
         }
       }
     )
-  }
-
-  generarPDF(f: FacturaCompleta, empresa?: Empresa): void {
-
-    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-
-    let posicionY = 15;
-
-    doc.setDrawColor(204, 204, 204);
-    doc.setLineWidth(0.2);
-
-    // ---------- 1. Encabezado ----------
-    posicionY = dibujarEncabezado(doc, posicionY, f, empresa);
-
-    // ---------- 2. Cliente ----------
-    posicionY = dibujarCliente(doc, posicionY, f);
-
-    // ---------- 3. Detalle ----------
-    posicionY = dibujarDetalle(doc, posicionY, f.detalles);
-
-    // ---------- 4. Totales ----------
-    posicionY = dibujarTotales(doc, posicionY, f);
-
-    // ---------- 5. Forma de pago ----------
-    posicionY = dibujarPagos(doc, posicionY, f.pagos);
-
-    // ---------- 6. Pie ----------
-    dibujarPie(doc);
-
-    // ---------- 7. Descargar ----------
-    doc.save('Factura-' + f.numero_factura + '.pdf');
   }
 
 }

@@ -1,0 +1,32 @@
+# Base de datos MySQL para la API de facturación (backend/api.php).
+# Uso: docker compose up -d
+services:
+  base-datos:
+    image: mysql:8.4
+    container_name: factura-base-datos
+    restart: unless-stopped
+    environment:
+      # Credenciales que espera backend/api.php (root / root)
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: factura_sexto
+    ports:
+      # puerto-host:puerto-contenedor.
+      # Si ya tienes MySQL ocupando el 3306 (por ejemplo XAMPP), usa "3307:3306"
+      # y ajusta el puerto en la conexión de backend/api.php.
+      - "3306:3306"
+    volumes:
+      - datos-mysql:/var/lib/mysql
+      # Los scripts de ./init se ejecutan solo la primera vez,
+      # cuando el volumen de datos todavía está vacío.
+      - ./init:/docker-entrypoint-initdb.d:ro
+      # Dump original del proyecto: el script de ./init lo importa
+      # adaptando el nombre de la base a factura_sexto.
+      - ./backend/base/facturacion_ecuador.sql:/respaldo/facturacion_ecuador.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  datos-mysql:
